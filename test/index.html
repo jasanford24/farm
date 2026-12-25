@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marigold Farm, test version</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3fb1ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Farm Test">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+<style id="g-css">
+html, body { height: 100%; margin: 0; }
+body { background: linear-gradient(#5cc0ff, #bfe9ff 46%, #a8e063 46.2%, #5cae32); color: #4b2a12; font: 700 20px/1.3 "Baloo 2", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+#gate { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: auto; display: flex; padding: 20px; box-sizing: border-box; }
+#gate [hidden] { display: none; }
+#gate .card { position: relative; box-sizing: border-box; width: 100%; max-width: 560px; margin: auto; padding: 26px 30px 30px; text-align: center; background: #fff8e6; border: 9px solid #c98a4a; border-radius: 34px; box-shadow: 0 0 0 3px #7a4a20, 0 14px 30px rgba(40, 50, 0, .35); }
+#gate img { display: block; width: 104px; height: 104px; margin: 0 auto 6px; border-radius: 24px; }
+#gate h1 { margin: 0 0 6px; font-size: 38px; line-height: 1.15; font-weight: 800; }
+#gate p { margin: 8px 0; text-wrap: balance; }
+#gate label { display: block; margin: 14px 0 6px; font-size: 23px; }
+#gate input { box-sizing: border-box; width: 100%; height: 66px; padding: 4px 18px 0; text-align: center; font: inherit; font-size: 26px; color: inherit; background: #fff; border: 4px solid #e2b878; border-radius: 20px; outline: none; }
+#gate input:focus { border-color: #ff9d1e; }
+#gate button { box-sizing: border-box; min-height: 66px; margin: 16px auto 0; padding: 6px 34px 2px; font: inherit; font-size: 25px; font-weight: 800; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .25); background: linear-gradient(#78d94a, #45a524); border: 4px solid #fff; border-radius: 22px; box-shadow: 0 6px 0 #2a6f13, 0 10px 14px rgba(60, 40, 0, .22); cursor: pointer; }
+#gate button.plain { min-height: 52px; padding: 4px 14px; font-size: 20px; font-weight: 700; color: #6b4522; text-shadow: none; text-decoration: underline; text-underline-offset: 4px; background: none; border-color: transparent; box-shadow: none; }
+#gate button:disabled { opacity: .5; }
+#gate small { display: block; margin-top: 14px; font-size: 18px; font-weight: 600; color: #75502c; text-wrap: balance; }
+#gate ol { margin: 14px auto 4px; padding: 0; max-width: 430px; list-style: none; counter-reset: n; text-align: left; }
+#gate li { position: relative; margin: 10px 0; padding: 5px 0 3px 52px; counter-increment: n; }
+#gate li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 38px; height: 38px; line-height: 41px; text-align: center; color: #fff; font-weight: 800; background: #ff9d1e; border-radius: 50%; }
+#g-err { min-height: 26px; color: #b3261e; }
+</style>
+</head>
+<body>
+<div id="gate"><div class="card">
+  <img src="icons/icon-192.png" alt="">
+  <h1>Marigold Farm</h1>
+  <p>Test version</p>
+  <p id="g-wait">One moment.</p>
+  <div id="g-home" hidden>
+    <p>First, give the farm its own icon:</p>
+    <ol><li>Tap Share, then Add to Home Screen. It may be under View More.</li><li>Leave Open as Web App on, and tap Add.</li><li>Open the farm from its new icon, and type the code there.</li></ol>
+    <button id="g-here" class="plain" type="button">Open it here instead</button>
+  </div>
+  <form id="g-form" hidden>
+    <label for="g-code">Type the test code</label>
+    <input id="g-code" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="go">
+    <p id="g-err" role="alert"></p>
+    <button id="g-go" type="submit">Open the farm</button>
+    <small>You only need it once on this device. Spaces and capitals do not matter.</small>
+  </form>
+  <button id="g-again" type="button" hidden>Try again</button>
+</div></div>
+<script>
+/* The farm comes scrambled. This opens it with the code, once on each device, and then gets out of the way. */
+(function () {
+  'use strict';
+  var KEY = 'marigold-test-farm-key', $ = function (i) { return document.getElementById(i); }, show = function (i, on) { $(i).hidden = !on; }, say = function (t) { $('g-wait').textContent = t; show('g-wait', !!t); }, bin = null;
+  var b64 = function (b) { return btoa(String.fromCharCode.apply(null, b)); }, un64 = function (t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); };
+  // What is kept on this device is the key made from the code, together with the salt it was made with.
+  var kept = function () { try { var a = (localStorage.getItem(KEY) || '').split('.'); return a[1] ? { salt: a[0], raw: un64(a[1]) } : null; } catch (e) { return null; } }, keep = function (salt, raw) { try { localStorage.setItem(KEY, b64(salt) + '.' + b64(raw)); } catch (e) { } };
+  // Unpacks the farm. Small and plain, so that older iPads can do it too.
+  function inflate(src, size) {
+    var out = new Uint8Array(size), pos = 0, at = 0, bit = 0, hold = 0, i;
+    var LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+    var DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577], DX = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+    function need(n) { while (bit < n) { hold |= (src[at++] || 0) << bit; bit += 8; } }
+    function bits(n) { if (!n) return 0; need(n); var v = hold & ((1 << n) - 1); hold >>>= n; bit -= n; return v; }
+    // a table that is asked with the next bits and answers with the letter and how many bits it used
+    function table(len) {
+      var count = new Uint16Array(16), next = new Uint16Array(16), max = 1, code = 0, i, k; for (i = 0; i < len.length; i++) if (len[i]) { count[len[i]]++; if (len[i] > max) max = len[i]; }
+      for (i = 1; i < 16; i++) { code = (code + count[i - 1]) << 1; next[i] = code; } var t = new Uint16Array(1 << max);
+      for (i = 0; i < len.length; i++) { var l = len[i]; if (!l) continue; var c = next[l]++, r = 0; for (k = 0; k < l; k++) { r = r << 1 | (c & 1); c >>= 1; } for (; r < t.length; r += 1 << l) t[r] = i << 4 | l; }
+      return { t: t, max: max };
+    }
+    function letter(h) { need(h.max); var e = h.t[hold & (h.t.length - 1)], l = e & 15; if (!l) throw new Error('broken'); hold >>>= l; bit -= l; return e >> 4; }
+    for (var last = 0; !last;) {
+      last = bits(1); var kind = bits(2), a, b, n;
+      if (kind === 0) { hold = 0; at -= bit >> 3; bit = 0; n = src[at] | src[at + 1] << 8; at += 4; out.set(src.subarray(at, at + n), pos); at += n; pos += n; continue; }
+      if (kind === 1) { a = new Uint8Array(288); for (i = 0; i < 288; i++) a[i] = i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8; b = new Uint8Array(30); for (i = 0; i < 30; i++) b[i] = 5; }
+      else if (kind === 2) {
+        var nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15], cl = new Uint8Array(19); for (i = 0; i < nc; i++) cl[order[i]] = bits(3);
+        var ch = table(cl), all = new Uint8Array(nl + nd); for (i = 0; i < all.length;) { var s = letter(ch); if (s < 16) { all[i++] = s; continue; } var v = s === 16 ? all[i - 1] : 0, rep = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : 11 + bits(7); while (rep--) all[i++] = v; }
+        a = all.subarray(0, nl); b = all.subarray(nl);
+      } else throw new Error('broken');
+      var A = table(a), B = table(b);
+      for (;;) { var q = letter(A); if (q < 256) { out[pos++] = q; continue; } if (q === 256) break; q -= 257; var len = LB[q] + bits(LX[q]), d = letter(B), from = pos - DB[d] - bits(DX[d]); while (len--) out[pos++] = out[from++]; }
+    }
+    return out;
+  }
+  // farm.bin: four letters, rounds, salt, start value, then the scrambled farm
+  var parts = function () { var v = new DataView(bin); if (v.getUint32(0) !== 0x4d464c31) throw new Error('not a farm'); return { rounds: v.getUint32(4), salt: new Uint8Array(bin, 8, 16), iv: new Uint8Array(bin, 24, 12), data: new Uint8Array(bin, 36) }; };
+  var fromCode = function (code) { var p = parts(); return crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']).then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: p.salt, iterations: p.rounds }, k, 256); }).then(function (b) { return new Uint8Array(b); }); };
+  var open = function (raw) { var p = parts(); return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.iv }, k, p.data); }).then(function (b) { var a = new Uint8Array(b), n = new DataView(b).getUint32(0); return JSON.parse(new TextDecoder().decode(inflate(a.subarray(4), n))); }); };
+  var run = function (o) {
+    var c = document.createElement('style'); c.textContent = o.css; $('gate').remove(); $('g-css').remove(); document.head.appendChild(c); for (var k in o.data) document.body.dataset[k] = o.data[k]; document.body.insertAdjacentHTML('afterbegin', o.body); if (o.backup) window.FARM_BACKUP = o.backup;
+    o.js.forEach(function (f) { var s = document.createElement('script'); s.textContent = f[1] + '\n//# sourceURL=' + f[0]; document.body.appendChild(s); });
+  };
+  var later = function (o) { setTimeout(function () { run(o); }, 0); };
+  var gate = function (note) { say(''); show('g-again', false); $('g-err').textContent = note || ''; var safari = navigator.standalone === false; show('g-home', safari); show('g-form', !safari); if (!safari && !('ontouchstart' in window)) $('g-code').focus(); };
+  var start = function () {
+    show('g-again', false); say('One moment.');
+    fetch('farm.bin', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (b) { bin = b; var p = parts(), k = kept(); if (!k || k.salt !== b64(p.salt)) return gate(k ? 'The farm has a new code.' : ''); return open(k.raw).then(later); })
+      .catch(function () { say('The farm could not be reached. Please check the Wi-Fi.'); show('g-form', false); show('g-home', false); show('g-again', true); });
+  };
+  $('g-here').addEventListener('click', function () { show('g-home', false); show('g-form', true); $('g-code').focus(); });
+  $('g-again').addEventListener('click', start);
+  $('g-form').addEventListener('submit', function (e) {
+    e.preventDefault(); var code = $('g-code').value.toLowerCase().replace(/[^a-z]/g, ''), b = $('g-go'), raw; if (!code || b.disabled) return; b.disabled = true; b.textContent = 'Opening'; $('g-err').textContent = '';
+    var done = function (t) { b.disabled = false; b.textContent = 'Open the farm'; $('g-err').textContent = t; };
+    setTimeout(function () { fromCode(code).then(function (r) { raw = r; return open(r); }).then(function (o) { keep(parts().salt, raw); $('g-code').blur(); later(o); }, function () { done('That is not the code yet. Please check the spelling.'); }); }, 30);
+  });
+  if (!window.crypto || !crypto.subtle) return say('Please open the farm from its https address.');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
+  start();
+})();
+</script>
+</body>
+</html>
